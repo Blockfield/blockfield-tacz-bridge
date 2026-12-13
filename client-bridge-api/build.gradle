@@ -1,0 +1,11 @@
+base { archivesName = "${mod_id}-client-bridge-api" }
+
+dependencies {
+    // MIT client-only SPI shared between ARR :client (embeds it) and GPL-3.0 :tacz-bridge (compileOnly).
+    // Kept separate from :common so :common and blockfield-server.jar never reference net.minecraft.client.*.
+    implementation(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+}
+
+// Not a standalone Fabric mod; its classes are bundled inside blockfield-client-*.jar.
+tasks.named('runClient') { enabled = false }
+tasks.named('runServer') { enabled = false }

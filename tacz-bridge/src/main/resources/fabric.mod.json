@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "blockfield_tacz_bridge",
+  "version": "${version}",
+  "name": "Blockfield TaCZ Bridge",
+  "description": "GPL-3.0 client bridge integrating Blockfield with TaCZ, ParCool, TaCZ Tweaks, and CameraOverhaul.",
+  "authors": [
+    "Lunares Wolf"
+  ],
+  "license": "GPL-3.0-only",
+  "environment": "client",
+  "mixins": [
+    "blockfield-client-tacz.mixins.json",
+    "blockfield-common-tacz.mixins.json",
+    "blockfield-tacz-bridge-parcool.mixins.json",
+    "blockfield-client-tweaks.mixins.json",
+    "blockfield-tacz-bridge-lrtactical.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16",
+    "fabric-api": "*",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "blockfield": "*",
+    "parcool": "*"
+  }
+}

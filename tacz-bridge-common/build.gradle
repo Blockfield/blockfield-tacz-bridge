@@ -1,0 +1,25 @@
+base { archivesName = "${mod_id}-tacz-bridge-common" }
+
+dependencies {
+    implementation(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+
+    // Shared client/server GPL-3.0 bridge code targeting ParCool and TaCZ.
+    modCompileOnly files(pinnedMod('parcool'))
+    modCompileOnly "maven.modrinth:tacz-refabricated:${tacz_version}"
+    modCompileOnly files(pinnedMod('playerAnimator'))
+
+    testImplementation project(':common').sourceSets.test.output
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    classpath += sourceSets.main.compileClasspath
+    useJUnitPlatform()
+    maxHeapSize = '512m'
+    if (System.getenv('BF_TEST_C1') == '1') jvmArgs '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC'
+}
+
+// Embedded into blockfield-tacz-bridge.jar (client) and blockfield-server.jar (server).
+tasks.named('runClient') { enabled = false }
+tasks.named('runServer') { enabled = false }

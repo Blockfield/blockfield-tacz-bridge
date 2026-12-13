@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.lunares.blockfield.client.mixin.lrtactical",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "KnifeExhaustedSwingMixin",
+    "LRThrowableMovementRenderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

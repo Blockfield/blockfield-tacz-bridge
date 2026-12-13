@@ -1,0 +1,117 @@
+base { archivesName = "${mod_id}-tacz-bridge" }
+
+configurations {
+    taczBundledApi {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = false
+    }
+    testCompileOnly.extendsFrom compileOnly
+}
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+// Extract nested jars into the persistent pinned cache (never build/tmp/.cache/expanded via zipTree)
+// so cleaning build/ does not invalidate Gradle's configuration cache.
+def extractBundledJar = { File parentJar, String entryName, String expectedSha ->
+    def sha256Of = { File f ->
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        f.withInputStream { input ->
+            byte[] buf = new byte[65536]
+            int n
+            while ((n = input.read(buf)) != -1) { digest.update(buf, 0, n) }
+        }
+        digest.digest().encodeHex().toString()
+    }
+    def cacheKey = expectedSha ?: sha256Of(parentJar)
+    def dir = new File(rootProject.ext.pinnedCacheDir, "bundled-jars/${cacheKey}")
+    def target = new File(dir, entryName)
+    if (target.isFile()) {
+        if (expectedSha == null || sha256Of(target) == expectedSha) return target
+    }
+    dir.mkdirs()
+    def tmp = File.createTempFile('bundled-', '.tmp.jar', dir)
+    try {
+        new java.util.zip.ZipFile(parentJar).withCloseable { zip ->
+            def entry = zip.getEntry("META-INF/jars/${entryName}")
+            if (entry == null || entry.isDirectory()) {
+                throw new GradleException("${parentJar.name}: missing META-INF/jars/${entryName}")
+            }
+            zip.getInputStream(entry).withCloseable { input ->
+                tmp.withOutputStream { output -> output << input }
+            }
+        }
+        if (expectedSha != null) {
+            def actualSha = sha256Of(tmp)
+            if (actualSha != expectedSha) {
+                throw new GradleException("${parentJar.name} ${entryName}: sha256 ${actualSha}, expected ${expectedSha}")
+            }
+        }
+        java.nio.file.Files.move(tmp.toPath(), target.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+    } finally {
+        tmp.delete()
+    }
+    return target
+}
+
+def taczBundledJar = { String name, String expectedSha ->
+    providers.provider {
+        extractBundledJar(configurations.taczBundledApi.singleFile, name, expectedSha)
+    }
+}
+
+dependencies {
+    // MIT SPI from :common and :client-bridge-api (supplied at runtime by blockfield-client; never embedded here).
+    compileOnly(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+    compileOnly(project(path: ':client-bridge-api', configuration: 'namedElements')) { transitive = false }
+    testImplementation(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+    testImplementation(project(path: ':client-bridge-api', configuration: 'namedElements')) { transitive = false }
+
+    // Shared GPL/LGPL common bridge classes (embedded into this jar below).
+    implementation(project(path: ':tacz-bridge-common', configuration: 'namedElements')) { transitive = false }
+
+    // Copyleft mod APIs: supplied by the client modpack at runtime.
+    modCompileOnly "maven.modrinth:tacz-refabricated:${tacz_version}"
+    modCompileOnly files(pinnedMod('forgeConfigApi'))
+    taczBundledApi "maven.modrinth:tacz-refabricated:${tacz_version}"
+    compileOnly files(taczBundledJar('luaj-core-3.0.8-figura.jar',
+            'c3c35095b818865659b817d9945ee25710d7e575b2065f76ccd65502e862bdaa'))
+    compileOnly files(taczBundledJar('luaj-jse-3.0.8-figura.jar',
+            '2984cb57496fc812b035d24162c4aaf38c1a283c7095a28f68aa79b8d7896a09'))
+    modCompileOnly files(taczBundledJar('simplebedrockmodel-fabric-2.3.0.1+mc1.21.1.jar',
+            '8e5a006c01636565a80c8563655370c0a8776523e999a46a9ef8a26d8e80b21c'))
+    modCompileOnly files(pinnedMod('parcool'))
+    modCompileOnly files(pinnedMod('playerAnimator'))
+    modCompileOnly files(pinnedMod('cameraOverhaul'))
+    modCompileOnly files(pinnedMod('taczTweaks'))
+    compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.1.20'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // Read-only access to client's Lua state machine scripts for script unit tests.
+    testRuntimeOnly files(rootProject.file('client/src/main/resources'))
+    testRuntimeOnly files(pinnedMod('forgeConfigApi'))
+    testRuntimeOnly files(providers.provider {
+        def parent = pinnedMod('forgeConfigApi')
+        ['core-3.8.0.jar', 'toml-3.8.0.jar'].collect { extractBundledJar(parent, it, null) }
+    })
+}
+
+test {
+    classpath += sourceSets.main.compileClasspath
+    useJUnitPlatform()
+    maxHeapSize = '256m'
+    if (System.getenv('BF_TEST_C1') == '1') jvmArgs '-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC'
+    environment 'ALSOFT_DRIVERS', 'null'
+}
+
+jar {
+    from project(':tacz-bridge-common').sourceSets.main.output
+}
+
+tasks.named('runServer') { enabled = false }

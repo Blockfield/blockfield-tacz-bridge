@@ -1,0 +1,27 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.lunares.blockfield.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AnimationPolicyParCoolMixin",
+    "AnimationPolicyAnimatorMixin",
+    "AnimationPolicyParCoolScreenMixin",
+    "UniformFirstPersonArmorMixin",
+    "SpectatorSbmHandMixin",
+    "parcool.ParCoolAttachmentMixin",
+    "parcool.ParCoolAnimationMixin",
+    "parcool.ParCoolClientRenderMixin",
+    "parcool.ParCoolTransformerMixin",
+    "parcool.ParCoolRotatorMixin",
+    "parcool.ParCoolDiveLegMixin",
+    "parcool.ParCoolCrawlStanceMixin",
+    "parcool.ParCoolCrawlGroundMixin",
+    "parcool.ParCoolProneJumpMixin",
+    "parcool.ParCoolExhaustionSprintMixin",
+    "parcool.ParCoolRenderScopeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

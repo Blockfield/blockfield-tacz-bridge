@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.lunares.blockfield.common.mixin.tacz",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.lunares.blockfield.common.mixin.tacz.TaczMixinPlugin",
+  "mixins": [
+    "DelegatingPackResourcesMixin",
+    "EliteXCreativeTabMixin",
+    "AttachmentNbtMigrationMixin",
+    "GunIndexAccessor",
+    "GunPropertyMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
